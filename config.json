@@ -1,0 +1,11 @@
+{
+  "theme": "tokyo-night",
+  "icons": true,
+  "git": true,
+  "tokens": true,
+  "cache": true,
+  "cost": true,
+  "activity": true,
+  "quotas": true,
+  "third_party_label": "Claude"
+}

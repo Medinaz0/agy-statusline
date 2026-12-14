@@ -1,0 +1,20 @@
+{
+  "model": {"display_name": "Gemini 4 Neon (Medium)"},
+  "workspace": {"project_dir": "/demo/atlas"},
+  "agent_state": "working",
+  "terminal_width": 88,
+  "context_window": {
+    "used_percentage": 36, "context_window_size": 1000000,
+    "total_input_tokens": 724000, "total_output_tokens": 32000,
+    "current_usage": {"cache_read_input_tokens": 82000}
+  },
+  "cost": {"total_usd": 2.45},
+  "subagents": [{"status": "running"}, {"status": "completed"}],
+  "task_count": 2,
+  "quota": {
+    "gemini-5h": {"remaining_fraction": 0.8, "reset_in_seconds": 7500},
+    "gemini-weekly": {"remaining_fraction": 0.42, "reset_in_seconds": 280800},
+    "3p-5h": {"remaining_fraction": 0.6, "reset_in_seconds": 5400},
+    "3p-weekly": {"remaining_fraction": 0.12, "reset_in_seconds": 86400}
+  }
+}

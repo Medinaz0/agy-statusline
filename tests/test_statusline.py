@@ -1,0 +1,77 @@
+import json
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+import tempfile
+import unittest
+
+import install
+import statusline as sl
+
+
+class StatusTests(unittest.TestCase):
+    def setUp(self):
+        temp = tempfile.TemporaryDirectory(prefix="agy test ")
+        self.addCleanup(temp.cleanup)
+        self.home = Path(temp.name)
+        self.settings = self.home / "settings.json"
+        self.data = json.loads((sl.ROOT / "demo.json").read_text())
+
+    def render(self, data, root=sl.ROOT):
+        return subprocess.check_output(
+            [sys.executable, "-X", "utf8", str(root / "statusline.py")],
+            input=json.dumps(data), encoding="utf-8")
+
+    def test_sizes(self):
+        for width in (20, 40, 60, 80, 120):
+            out = self.render(dict(self.data, terminal_width=width))
+            self.assertTrue(all(sl.cells(line) < width for line in out.splitlines()))
+        self.assertIn("Context N/D", self.render({}))
+
+    def test_customization(self):
+        shutil.copytree(sl.ROOT / "themes", self.home / "themes")
+        shutil.copy(sl.ROOT / "statusline.py", self.home)
+        for theme in ("nord", "catppuccin", "tokyo-night"):
+            config = dict(theme=theme, icons=False, cache=False, tokens=False,
+                          cost=False, activity=False, third_party_label="Other")
+            (self.home / "local.json").write_text(json.dumps(config))
+            out = self.render(self.data, self.home)
+            self.assertIn("Other", out)
+            self.assertNotRegex(out, "Cache|Agents|724k|2.45|󰉋")
+            model = json.loads((self.home / "themes" / (theme + ".json")).read_text())["model"]
+            self.assertIn(";".join(map(str, bytes.fromhex(model[1:]))), out)
+
+    def test_restore(self):
+        original = {"statusLine": {"command": "old"}, "model": "demo"}
+        install.save(self.settings, original)
+        install.configure(self.home)
+        install.configure(self.home)
+        data = install.load(self.settings)
+        output = subprocess.check_output(data["statusLine"]["command"], shell=True,
+                                         input="{}", encoding="utf-8")
+        self.assertIn("Context", output)
+        data["model"] = "new"
+        install.save(self.settings, data)
+        install.configure(self.home, True)
+        self.assertEqual(install.load(self.settings), dict(original, model="new"))
+        self.assertEqual(len(list(self.home.glob("*.bak"))), 2)
+
+    def test_conflict(self):
+        install.configure(self.home)
+        install.save(self.settings, {"statusLine": "other"})
+        with self.assertRaises(ValueError):
+            install.configure(self.home, True)
+        self.assertEqual(install.load(self.settings)["statusLine"], "other")
+
+    def test_invalid_json(self):
+        self.settings.write_text("{")
+        with self.assertRaises(ValueError):
+            install.configure(self.home)
+        self.assertEqual(self.settings.read_text(), "{")
+
+    @unittest.skipUnless(shutil.which("git"), "Git opcional")
+    def test_git(self):
+        subprocess.run(["git", "init", "-q", "-b", "demo", str(self.home)], check=True)
+        (self.home / "a.txt").touch()
+        self.assertIn("demo ?1", sl.git_info(str(self.home)))
