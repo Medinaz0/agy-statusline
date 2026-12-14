@@ -60,6 +60,8 @@ Crea `local.json` junto a `statusline.py` con las preferencias que quieras cambi
 
 ## Leer la barra
 
+La cabecera muestra la ruta absoluta del directorio de trabajo que informa agy (`workspace.current_dir`). Si falta, usa la raíz del proyecto (`workspace.project_dir`) o el directorio de inicio (`cwd`). Cuando hay poco espacio, reserva sitio para el modelo, Git y el estado del agente. Abrevia la ruta desde la izquierda, por ejemplo `…/atlas/src`, o la oculta si no cabe.
+
 | Indicador | Significado |
 | --- | --- |
 | Context | Porcentaje usado y estimación de tokens ocupados sobre capacidad. Amarillo desde 65 % y rojo desde 85 %. |

@@ -2,6 +2,8 @@
 import json
 from pathlib import Path
 import math
+import ntpath
+import os
 import sys
 import subprocess
 import re
@@ -176,9 +178,39 @@ def compact(n):
     return str(int(n))
 
 
-def summary(data, width, title, project):
+def working_directory(data):
     workspace = obj(data.get("workspace"))
-    path = workspace.get("current_dir") or workspace.get("project_dir") or data.get("cwd")
+    cwd = data.get("cwd")
+    path = workspace.get("current_dir") or workspace.get("project_dir") or cwd
+    if not isinstance(path, str) or not path:
+        return ""
+    if ntpath.isabs(path):
+        return path
+    if isinstance(cwd, str) and ntpath.isabs(cwd):
+        paths = ntpath if ntpath.splitdrive(cwd)[0] else os.path
+        return paths.normpath(paths.join(cwd, path))
+    return os.path.abspath(path)
+
+
+def shorten_path(path, limit):
+    if limit < 2:
+        return ""
+    if cells(path) <= limit:
+        return path
+    # Keep the longest suffix starting at a directory boundary.
+    start = len(path)
+    remaining = limit - 1
+    while start and remaining >= cells(path[start - 1]):
+        start -= 1
+        remaining -= cells(path[start])
+    for index in range(start, len(path) - 1):
+        if path[index] in "/\\":
+            return "…" + path[index:]
+    return "…" + path[start:] if start < len(path) else ""
+
+
+def summary(data, width, title):
+    path = working_directory(data)
     vcs = obj(data.get("vcs"))
     git = git_info(path) if OPTIONS.get("git", True) and vcs.get("type", "git") == "git" else ""
     state = {
@@ -192,8 +224,13 @@ def summary(data, width, title, project):
     status = paint("● " + state[0], state[1]) if state else ""
     room = width - cells(status) - 3 if status else width
     parts = [paint(shorten(title, room), MODEL)] if room >= 3 else []
-    if project:
-        parts.append(paint(("󰉋 " if ICONS else "") + project, FOLDER))
+    icon = ("󰉋 " if ICONS else "")
+    available = room - cells(fit(parts, room)) - cells(SEP)
+    if git and cells(git) <= available:
+        available -= cells(git) + cells(SEP)
+    folder = shorten_path(safe_text(path), available - cells(icon))
+    if folder:
+        parts.append(paint(icon + folder, FOLDER))
     parts.append(git)
     header = fit(parts, room)
     print(fit([header, status], width) or paint(shorten(title, width), MODEL))
@@ -251,10 +288,8 @@ def main():
         data = {}
     model = obj(data.get("model"))
     name = safe_text(model.get("display_name") or model.get("id") or "Sin modelo")
-    project = obj(data.get("workspace")).get("project_dir") or data.get("cwd") or ""
-    project = safe_text(str(project).rstrip("/").split("/")[-1])
     width = max(1, int(number(data.get("terminal_width")) or 80) - 1)
-    summary(data, width, "◆ " + name, project)
+    summary(data, width, "◆ " + name)
 
     if not OPTIONS.get("quotas", True):
         return

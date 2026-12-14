@@ -1,6 +1,6 @@
 {
   "model": {"display_name": "Gemini 4 Neon (Medium)"},
-  "workspace": {"project_dir": "/demo/atlas"},
+  "workspace": {"project_dir": "/demo/atlas", "current_dir": "/demo/atlas/src"},
   "agent_state": "working",
   "terminal_width": 88,
   "context_window": {
