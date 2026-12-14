@@ -5,6 +5,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 
 import install
 import statusline as sl
@@ -41,6 +42,23 @@ class StatusTests(unittest.TestCase):
             self.assertNotRegex(out, "Cache|Agents|724k|2.45|󰉋")
             model = json.loads((self.home / "themes" / (theme + ".json")).read_text())["model"]
             self.assertIn(";".join(map(str, bytes.fromhex(model[1:]))), out)
+
+    def test_windows_command(self):
+        exe = r"C:\Program Files\Python\python.exe"
+        script = r"D:\My Projects\agy\statusline.py"
+        self.assertEqual(install.windows_command(exe, script),
+                         r'"C:\Program Files\Python\python.exe" -X utf8 "D:\My Projects\agy\statusline.py"')
+
+    def test_path_with_spaces(self):
+        checkout = self.home / "My Projects"
+        checkout.mkdir()
+        shutil.copy(sl.ROOT / "statusline.py", checkout)
+        with patch.object(install, "ROOT", checkout):
+            install.configure(self.home)
+            command = install.load(self.settings)["statusLine"]["command"]
+            output = subprocess.check_output(command, shell=True, input="{}", encoding="utf-8")
+            self.assertIn("Context", output)
+            install.configure(self.home, True)
 
     def test_restore(self):
         original = {"statusLine": {"command": "old"}, "model": "demo"}

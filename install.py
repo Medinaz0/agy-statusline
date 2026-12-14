@@ -26,6 +26,13 @@ def load(path):
     return data
 
 
+def windows_command(executable, script):
+    if any(c in executable + script for c in '%!"'):
+        raise ValueError("Ruta incompatible con cmd.exe")
+    # The caller wraps the command for cmd /c. Quote only the individual paths.
+    return f'"{executable}" -X utf8 "{script}"'
+
+
 def configure(home, uninstall=False):
     settings = home / "settings.json"
     state = home / "agy-statusline.restore.json"
@@ -33,9 +40,7 @@ def configure(home, uninstall=False):
     saved = load(state)
     script = ROOT / "statusline.py"
     if os.name == "nt":
-        if any(c in sys.executable + str(script) for c in '%!"'):
-            raise ValueError("Ruta incompatible con cmd.exe")
-        command = f'""{sys.executable}" -X utf8 "{script}""'
+        command = windows_command(sys.executable, str(script))
     else:
         command = shlex.join([sys.executable, "-X", "utf8", str(script)])
     entry = {"type": "command", "command": command}
